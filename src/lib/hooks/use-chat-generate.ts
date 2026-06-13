@@ -16,11 +16,53 @@ export function useChatGenerate() {
   const addAssistantMessage = useChatStore((s) => s.addAssistantMessage);
   const updateAssistantMessage = useChatStore((s) => s.updateAssistantMessage);
   const setStreaming = useChatStore((s) => s.setStreaming);
+  const resetChat = useChatStore((s) => s.reset);
+
+  const streamToAssistant = useCallback(
+    async (assistantId: string, prompt: string, resetHistory: boolean) => {
+      if (resetHistory) {
+        clearHistory();
+      }
+
+      setStreaming(true);
+
+      let hadError = false;
+
+      await sendPrompt(prompt, {
+        resetHistory,
+        onComplete: () => {
+          if (!hadError) {
+            const spec = useSpecStore.getState().spec;
+            updateAssistantMessage(assistantId, {
+              status: "done",
+              specSnapshot: structuredClone(spec),
+            });
+          }
+          setStreaming(false);
+        },
+        onError: (error) => {
+          hadError = true;
+          updateAssistantMessage(assistantId, { status: "error", error });
+          setStreaming(false);
+        },
+      });
+    },
+    [
+      sendPrompt,
+      clearHistory,
+      updateAssistantMessage,
+      setStreaming,
+    ]
+  );
 
   const generate = useCallback(
     async (file: File, prompt: string) => {
       const trimmed = prompt.trim();
       if (!trimmed || !file.name.endsWith(".csv")) return;
+
+      if (useChatStore.getState().messages.length > 0) {
+        resetChat();
+      }
 
       let headers: string[];
       let rows: Awaited<ReturnType<typeof parseCsv>>["rows"];
@@ -62,36 +104,33 @@ export function useChatGenerate() {
       });
 
       const assistantId = addAssistantMessage();
-      setStreaming(true);
-      clearHistory();
-
-      let hadError = false;
-
-      await sendPrompt(trimmed, {
-        resetHistory: true,
-        onComplete: () => {
-          if (!hadError) {
-            updateAssistantMessage(assistantId, { status: "done" });
-          }
-          setStreaming(false);
-        },
-        onError: (error) => {
-          hadError = true;
-          updateAssistantMessage(assistantId, { status: "error", error });
-          setStreaming(false);
-        },
-      });
+      await streamToAssistant(assistantId, trimmed, true);
     },
     [
-      sendPrompt,
+      resetChat,
       setData,
       addUserMessage,
       addAssistantMessage,
       updateAssistantMessage,
-      setStreaming,
-      clearHistory,
+      streamToAssistant,
     ]
   );
 
-  return { generate, isStreaming, cancel };
+  const sendFollowUp = useCallback(
+    async (prompt: string) => {
+      const trimmed = prompt.trim();
+      if (!trimmed) return;
+
+      const { isLoaded } = useDataStore.getState();
+      if (!isLoaded || useChatStore.getState().messages.length === 0) return;
+
+      addUserMessage({ text: trimmed });
+
+      const assistantId = addAssistantMessage();
+      await streamToAssistant(assistantId, trimmed, false);
+    },
+    [addUserMessage, addAssistantMessage, streamToAssistant]
+  );
+
+  return { generate, sendFollowUp, isStreaming, cancel };
 }

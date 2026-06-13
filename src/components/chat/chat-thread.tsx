@@ -5,6 +5,8 @@ import { useChatStore } from "@/lib/store/chat-store";
 import { UserMessageBubble } from "./user-message";
 import { AssistantMessageBubble } from "./assistant-message";
 import { ChatContainer } from "./chat-layout";
+import { neo } from "@/lib/neo";
+import { cn } from "@/lib/utils";
 
 const EXAMPLE_PROMPTS = [
   "Bar chart of revenue by region",
@@ -33,20 +35,24 @@ export function ChatThread({ onSelectExample }: Props) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center overflow-y-auto py-12">
         <ChatContainer className="flex flex-col items-center text-center">
-          <h2 className="text-xl font-semibold tracking-tight text-foreground">
-            Describe any chart
-          </h2>
-          <p className="mt-2 max-w-sm text-sm leading-relaxed text-muted-foreground">
+          <div className={cn(neo.box, "mb-6 rounded-xl px-6 py-4")}>
+            <h2
+              className={cn(neo.heading, "font-display text-2xl")}
+            >
+              Describe any chart
+            </h2>
+          </div>
+          <p className="max-w-sm text-sm font-medium leading-relaxed text-muted-foreground">
             Attach a CSV and tell us what you want to see. We&apos;ll build it
             for you.
           </p>
-          <div className="mt-8 flex w-full max-w-lg flex-wrap justify-center gap-2">
+          <div className="mt-8 flex w-full max-w-lg flex-wrap justify-center gap-3">
             {EXAMPLE_PROMPTS.map((prompt) => (
               <button
                 key={prompt}
                 type="button"
                 onClick={() => onSelectExample(prompt)}
-                className="rounded-full border border-border bg-background px-3.5 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                className={cn(neo.chip, "rounded-lg px-3.5 py-2 text-sm")}
               >
                 {prompt}
               </button>

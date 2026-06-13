@@ -1,10 +1,11 @@
 import { create } from "zustand";
+import type { ChartSpec } from "@/types";
 
 export interface UserMessage {
   id: string;
   role: "user";
   text: string;
-  fileName: string;
+  fileName?: string;
   rowCount?: number;
   columnCount?: number;
 }
@@ -14,6 +15,7 @@ export interface AssistantMessage {
   role: "assistant";
   status: "streaming" | "done" | "error";
   error?: string;
+  specSnapshot?: ChartSpec;
 }
 
 export type ChatMessage = UserMessage | AssistantMessage;
@@ -26,7 +28,7 @@ interface ChatState {
   addAssistantMessage: () => string;
   updateAssistantMessage: (
     id: string,
-    patch: Partial<Pick<AssistantMessage, "status" | "error">>
+    patch: Partial<Pick<AssistantMessage, "status" | "error" | "specSnapshot">>
   ) => void;
   setStreaming: (streaming: boolean) => void;
   reset: () => void;
