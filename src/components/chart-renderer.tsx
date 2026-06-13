@@ -1,12 +1,24 @@
 "use client";
 
 import { useRef, useEffect, useState } from "react";
+import { BarChart3 } from "lucide-react";
 import { useSpecStore } from "@/lib/store/spec-store";
 import { useDataStore } from "@/lib/store/data-store";
 import { BarChart } from "@/components/charts/bar-chart";
 import { LineChart } from "@/components/charts/line-chart";
 import { PieChart } from "@/components/charts/pie-chart";
 import { ScatterChart } from "@/components/charts/scatter-chart";
+
+function ChartPlaceholder({ message }: { message: string }) {
+  return (
+    <div className="flex h-full items-center justify-center text-muted-foreground">
+      <div className="flex flex-col items-center gap-2 text-center">
+        <BarChart3 className="size-8 opacity-30" strokeWidth={1.5} />
+        <p className="text-sm">{message}</p>
+      </div>
+    </div>
+  );
+}
 
 export function ChartRenderer() {
   const spec = useSpecStore((s) => s.spec);
@@ -35,12 +47,7 @@ export function ChartRenderer() {
 
   if (!isLoaded) {
     return (
-      <div className="flex items-center justify-center h-full text-muted-foreground">
-        <div className="text-center space-y-2">
-          <div className="text-5xl opacity-30">📊</div>
-          <p className="text-sm">Upload a CSV to get started</p>
-        </div>
-      </div>
+      <ChartPlaceholder message="Preparing chart…" />
     );
   }
 
@@ -58,9 +65,7 @@ export function ChartRenderer() {
 
   if (!hasRequiredEncoding) {
     return (
-      <div className="flex items-center justify-center h-full text-muted-foreground">
-        <p className="text-sm">Select column mappings to render the chart</p>
-      </div>
+      <ChartPlaceholder message="Building chart…" />
     );
   }
 
